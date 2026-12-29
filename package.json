@@ -8,12 +8,12 @@
     "bootstrap": "npm install && npm --prefix ./apps/web install && npm --prefix ./apps/mobile install",
     "make:testvideo": "tsx ./scripts/phoenix-zero-make-test-video.ts",
     "test:agentic": "tsx ./agentic-stress-test.ts",
-    "test:agentic:real": "powershell -NoProfile -Command \"$env:AGENTIC_STRESS_REAL='1'; $env:AGENTIC_STRESS_REAL_PROVIDER='pix'; tsx ./agentic-stress-test.ts\"",
-    "test:agentic:real:pix": "powershell -NoProfile -Command \"$env:AGENTIC_STRESS_REAL='1'; $env:AGENTIC_STRESS_REAL_PROVIDER='pix'; tsx ./agentic-stress-test.ts\"",
-    "test:agentic:real:crypto": "powershell -NoProfile -Command \"$env:AGENTIC_STRESS_REAL='1'; $env:AGENTIC_STRESS_REAL_PROVIDER='crypto'; tsx ./agentic-stress-test.ts\"",
-    "test:agentic:e2e": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/agentic-stress-e2e.ps1 -Mode deterministic",
-    "test:agentic:e2e:real:pix": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/agentic-stress-e2e.ps1 -Mode real:pix",
-    "test:agentic:e2e:real:crypto": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/agentic-stress-e2e.ps1 -Mode real:crypto",
+    "test:agentic:real": "node ./scripts/run-agentic-stress.mjs --real --provider pix",
+    "test:agentic:real:pix": "node ./scripts/run-agentic-stress.mjs --real --provider pix",
+    "test:agentic:real:crypto": "node ./scripts/run-agentic-stress.mjs --real --provider crypto",
+    "test:agentic:e2e": "node ./scripts/agentic-stress-e2e.mjs --mode deterministic",
+    "test:agentic:e2e:real:pix": "node ./scripts/agentic-stress-e2e.mjs --mode real:pix",
+    "test:agentic:e2e:real:crypto": "node ./scripts/agentic-stress-e2e.mjs --mode real:crypto",
     "dev:web": "npm --prefix ./apps/web run dev",
     "start:web": "npm --prefix ./apps/web run start --",
     "dev:mobile": "npm --prefix ./apps/mobile run start",
@@ -43,6 +43,9 @@
     "test:image:platforms": "powershell -ExecutionPolicy Bypass -File ./scripts/test-image-platforms.ps1",
     "test:audio:platforms": "powershell -ExecutionPolicy Bypass -File ./scripts/test-audio-platforms.ps1",
     "test:core": "tsx ./scripts/phoenix-zero-test.ts",
+    "test:vectors": "node ./scripts/verify-test-vectors.mjs",
+    "vectors:generate": "tsx ./scripts/generate-test-vectors.ts",
+    "crypto:inventory": "node ./scripts/crypto-inventory.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:robust:image": "tsx ./scripts/phoenix-zero-image-wm-robustness.ts",
@@ -59,5 +62,8 @@
     "sphincs": "^3.0.0",
     "tsx": "^4.7.0",
     "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

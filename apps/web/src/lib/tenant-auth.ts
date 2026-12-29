@@ -1,3 +1,4 @@
+import { checkEnvToken } from './token-auth';
 import { appendUsage } from './usage-ledger';
 import {
   parseTenantApiKeyFromRequest,
@@ -69,11 +70,7 @@ export async function requireTenantOrPublic(req: Request): Promise<
 }
 
 export function requireAdminToken(req: Request): { ok: true } | { ok: false; status: number; reason: string } {
-  const token = (process.env.PHOENIX_ZERO_ADMIN_TOKEN || '').trim();
-  if (!token) return { ok: false, status: 500, reason: 'Missing PHOENIX_ZERO_ADMIN_TOKEN' };
-  const got = (req.headers.get('x-admin-token') || '').trim();
-  if (!got || got !== token) return { ok: false, status: 401, reason: 'Unauthorized' };
-  return { ok: true };
+  return checkEnvToken(req, 'PHOENIX_ZERO_ADMIN_TOKEN', 'x-admin-token', 500);
 }
 
 export async function withUsage<T>(params: {

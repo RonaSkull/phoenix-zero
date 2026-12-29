@@ -6,6 +6,7 @@ import {
   readCreatorRegistrySignature,
   verifyCreatorRegistrySignature
 } from '../../../../lib/registry-signing';
+import { checkEnvToken } from '../../../../lib/token-auth';
 
 export const runtime = 'nodejs';
 
@@ -18,10 +19,7 @@ function isProd(): boolean {
 }
 
 function requireAdminToken(req: Request): boolean {
-  const token = process.env.PHOENIX_ZERO_ADMIN_TOKEN;
-  if (!token) return true;
-  const got = req.headers.get('x-admin-token') || '';
-  return got === token;
+  return checkEnvToken(req, 'PHOENIX_ZERO_ADMIN_TOKEN', 'x-admin-token').ok;
 }
 
 async function readLogTail(limit: number) {

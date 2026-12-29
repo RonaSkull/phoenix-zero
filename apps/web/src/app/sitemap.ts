@@ -4,7 +4,7 @@ type Freq = 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'n
 
 function entry(path: string, priority: number, changeFrequency: Freq) {
   return {
-    url: `https://phoenix-zero.onrender.com${path}`,
+    url: `https://phoenix-zero-web.onrender.com${path}`,
     lastModified: new Date(),
     changeFrequency,
     priority
@@ -22,6 +22,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     entry('/enterprise-demo', 0.8, 'monthly'),
     entry('/ai-agents', 0.8, 'monthly'),
     entry('/pricing', 0.7, 'monthly'),
+    entry('/piloto-pqc', 0.9, 'monthly'),
+    entry('/termos', 0.3, 'yearly'),
+    entry('/privacidade', 0.3, 'yearly'),
     entry('/hardening', 0.7, 'monthly'),
     entry('/faq', 0.6, 'monthly'),
     entry('/for-banking', 0.7, 'monthly'),

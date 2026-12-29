@@ -1,3 +1,4 @@
+import type { JsonRecord } from '../../../../lib/json-record';
 import { requireAdminToken } from '../../../../lib/tenant-auth';
 import {
   getPricingProfile,
@@ -59,19 +60,19 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, reason: admin.reason }, { status: admin.status, headers: jsonUtf8Headers() });
   }
 
-  const body = (await req.json().catch(() => null)) as null | any;
+  const body = (await req.json().catch(() => null)) as JsonRecord | null;
   if (!body || typeof body !== 'object') {
     return Response.json({ ok: false, reason: 'Invalid JSON body' }, { status: 400, headers: jsonUtf8Headers() });
   }
 
   const profile =
-    (body as any).profile && typeof (body as any).profile === 'object'
-      ? ((body as any).profile as PricingProfile)
-      : (body as PricingProfile);
+    body.profile && typeof body.profile === 'object'
+      ? (body.profile as PricingProfile)
+      : (body as unknown as PricingProfile);
 
-  const versionId = typeof (body as any).versionId === 'string' ? String((body as any).versionId) : undefined;
-  const reason = typeof (body as any).reason === 'string' ? String((body as any).reason) : undefined;
-  const createdBy = typeof (body as any).createdBy === 'string' ? String((body as any).createdBy) : undefined;
+  const versionId = typeof body.versionId === 'string' ? body.versionId : undefined;
+  const reason = typeof body.reason === 'string' ? body.reason : undefined;
+  const createdBy = typeof body.createdBy === 'string' ? body.createdBy : undefined;
 
   const hasMeta = Boolean((versionId || '').trim() || (reason || '').trim() || (createdBy || '').trim());
 
@@ -82,7 +83,7 @@ export async function POST(req: Request) {
 
   const versions = await listPricingProfileVersions(String(profile?.id || 'default'));
   return Response.json(
-    { ok: true, versions, created: (res as any).versionId ? { versionId: (res as any).versionId } : undefined },
+    { ok: true, versions, created: 'versionId' in res && res.versionId ? { versionId: res.versionId } : undefined },
     { status: 200, headers: jsonUtf8Headers({ 'Cache-Control': 'no-store' }) }
   );
 }

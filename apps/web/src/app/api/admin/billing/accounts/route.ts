@@ -1,5 +1,10 @@
 import { requireAdminToken } from '../../../../../lib/tenant-auth';
-import { ensureBillingAccountsForAllTenants, listBillingAccounts, setBillingAccountStatus } from '../../../../../lib/billing-accounts';
+import {
+  ensureBillingAccountsForAllTenants,
+  listBillingAccounts,
+  setBillingAccountStatus,
+  type BillingAccountStatus
+} from '../../../../../lib/billing-accounts';
 
 export const runtime = 'nodejs';
 
@@ -55,7 +60,7 @@ export async function POST(req: Request) {
 
   const out = await setBillingAccountStatus({
     tenantId,
-    status: status as any,
+    status: status as BillingAccountStatus,
     graceUntil: (body?.graceUntil || '').trim() || undefined,
     suspendedReason: (body?.suspendedReason || '').trim() || undefined
   });

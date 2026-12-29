@@ -77,11 +77,11 @@ export async function GET() {
         },
         provider: {
           organization: 'Phoenix ZerØ',
-          url: 'https://phoenix-zero.onrender.com',
+          url: 'https://phoenix-zero-web.onrender.com',
           jurisdiction: 'Brazil (Sao Paulo)',
           dataResidency: 'US-West (infrastructure on Render Oregon); confirm database region on the Neon console'
         },
-        serviceUrl: 'https://phoenix-zero.onrender.com',
+        serviceUrl: 'https://phoenix-zero-web.onrender.com',
         offerings: [
           {
             offeringId: 'exchange',

@@ -6,6 +6,7 @@ import { postgresEnabled, readKvJson, updateKvJsonLocked, writeKvJson } from './
 import { phoenixZeroTmpDir } from './tmp-dir';
 import { activateBillingAccount } from './billing-accounts';
 import { getTenantById } from './tenants';
+import { PILOT_PQC_OPERATION, pilotPqcPriceCents } from './pilot-pqc';
 import { recordUsage } from './usage-ledger';
 import {
   calculateFinalPrice,
@@ -653,6 +654,16 @@ async function computeTotalCents(params: {
   for (let lineItemIndex = 0; lineItemIndex < params.lineItems.length; lineItemIndex += 1) {
     const li = params.lineItems[lineItemIndex];
     const opInput = String(li?.operation || '').trim().toLowerCase();
+
+    // Piloto PQC: preco fixo do servidor (env), sem multiplicadores,
+    // sem desconto, units sempre 1. Cliente nao influencia o valor.
+    if (opInput === PILOT_PQC_OPERATION) {
+      const lineTotal = pilotPqcPriceCents();
+      normalizedLineItems.push({ operation: PILOT_PQC_OPERATION, product: PILOT_PQC_OPERATION, units: 1 });
+      lineTotalsCents.push(lineTotal);
+      total += lineTotal;
+      continue;
+    }
     const opAsProduct = opInput && !opInput.startsWith('protect_') && looksLikeProductId(opInput) ? opInput : '';
     const productCandidate =
       li?.product ||
@@ -849,6 +860,20 @@ export async function createPaymentIntent(params: {
 
     const id = `pay_${b64Url(randomBytes(12))}`;
     const createdAt = nowIso();
+
+    // Fail closed: without a configured provider there is no charge to pay.
+    // Returning a fake pending intent would strand a paying customer.
+    // Local/demo mock intents require explicit opt-in.
+    const mockPaymentsAllowed = String(process.env.PHOENIX_ZERO_ALLOW_MOCK_PAYMENTS || '').trim() === '1';
+    const providerConfigured =
+      provider === 'pix'
+        ? paymentsPixProvider() === 'asaas' && Boolean(asaasApiKey())
+        : provider === 'crypto'
+          ? paymentsCryptoProvider() === 'nowpayments' && Boolean(nowPaymentsApiKey())
+          : false; // card/Stripe checkout creation is not implemented yet
+    if (!providerConfigured && !mockPaymentsAllowed) {
+      return { ok: false, reason: `PAYMENT_PROVIDER_NOT_CONFIGURED:${provider}` };
+    }
 
     let providerPaymentId = `${provider}_${b64Url(randomBytes(12))}`;
     let checkoutUrl: string | undefined = `/checkout/${id}`;

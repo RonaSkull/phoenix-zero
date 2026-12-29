@@ -74,6 +74,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Same gate as run-with-data: this route creates tenants, checkouts and
+    // fallback-paid proofs with the server admin token, so it must not be
+    // callable anonymously.
+    const demoRunToken = String(process.env.PHOENIX_ZERO_DEMO_RUN_TOKEN || '').trim();
+    if (!demoRunToken) {
+      return Response.json(
+        { success: false, error: 'Demo run token not configured (set PHOENIX_ZERO_DEMO_RUN_TOKEN)' },
+        { status: 500 }
+      );
+    }
+    const gotDemoToken = String(request.headers.get('x-demo-run-token') || '').trim();
+    if (!gotDemoToken || gotDemoToken !== demoRunToken) {
+      return Response.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
     // Generate unique identifiers
     const timestamp = Date.now();
     const agentId = `${config.agentPrefix}_${Math.floor(Math.random() * 10000)}`;

@@ -42,3 +42,18 @@ tree_recent_core.txt
 tree_recent_to_old.txt
 
 windsurf_*.txt
+
+# Generated artifacts (audit 2026-12-26): test/benchmark outputs are not source
+out/
+platform-tests-*/
+benchmarks/presets-smoke/
+docs/TREE_FULL.md
+
+# Private keys / secrets, any name (public registry files in keys/ stay tracked)
+*.pem
+*.key
+keys/*.json
+!keys/creator-registry.json
+!keys/creator-registry.signature.json
+!keys/fraud-watchlist.json
+secrets.json

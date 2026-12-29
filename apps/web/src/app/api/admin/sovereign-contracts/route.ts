@@ -59,7 +59,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = (await req.json().catch(() => null)) as null | any;
+  const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body !== 'object') {
     return Response.json(
       { ok: false, reason: 'Invalid JSON body' },
@@ -68,9 +68,9 @@ export async function POST(req: Request) {
   }
 
   const contract =
-    (body as any).contract && typeof (body as any).contract === 'object'
-      ? ((body as any).contract as SovereignContract)
-      : (body as SovereignContract);
+    body.contract && typeof body.contract === 'object'
+      ? (body.contract as SovereignContract)
+      : (body as unknown as SovereignContract);
 
   const res = await upsertSovereignContract({ contract });
   if (!res.ok) {

@@ -153,6 +153,27 @@ export async function POST(req: Request) {
       ip
     });
 
+    // Best-effort owner alert: a lead must never die silently in a log.
+    // Configure TELEGRAM_BOT_TOKEN + PHOENIX_ZERO_OWNER_TELEGRAM_CHAT_ID.
+    const ownerChatId = String(process.env.PHOENIX_ZERO_OWNER_TELEGRAM_CHAT_ID || '').trim();
+    const botToken = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+    if (ownerChatId && botToken) {
+      const text = [
+        'Novo demo-request phoenix-zero',
+        `Empresa: ${safeTrunc(company, 80)}`,
+        `Nome: ${safeTrunc(name, 80)}`,
+        `Email: ${safeTrunc(email, 120)}`,
+        country ? `País: ${safeTrunc(country, 40)}` : '',
+        monthlyVolume ? `Volume/mês: ${safeTrunc(monthlyVolume, 40)}` : '',
+        `requestId: ${rec.id}`
+      ].filter(Boolean).join('\n');
+      await fetch(`https://api.telegram.org/bot${encodeURIComponent(botToken)}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: ownerChatId, text })
+      }).catch(() => null);
+    }
+
     return Response.json(
       { ok: true, requestId: rec.id, createdAt: rec.createdAt },
       { status: 200, headers: jsonUtf8Headers() }

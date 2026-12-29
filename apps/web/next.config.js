@@ -4,6 +4,7 @@ const isWindows = process.platform === 'win32';
 module.exports = (phase) => {
   return {
     experimental: {
+      instrumentationHook: true,
       externalDir: true,
       serverComponentsExternalPackages: ['sharp']
     },

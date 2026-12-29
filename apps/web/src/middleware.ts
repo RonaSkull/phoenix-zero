@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { computeAgentScoreFromHeaders, isAgentScore } from './lib/agent-fingerprint';
+import { htmlLang, normalizeLang } from './lib/i18n';
 
 function b64Url(bytes: Uint8Array): string {
   let s = '';
@@ -52,12 +53,30 @@ export function middleware(req: NextRequest) {
   const proto = (req.headers.get('x-forwarded-proto') || req.nextUrl.protocol.replace(':', '') || '').trim().toLowerCase();
   const secureCookie = proto === 'https';
 
+  // Idioma do funil: ?lang=en|pt vence e persiste em cookie; padrão PT-BR.
+  const langParam = normalizeLang(req.nextUrl.searchParams.get('lang'));
+  const pathDefault = req.nextUrl.pathname === '/terms' || req.nextUrl.pathname === '/privacy' ? 'en' : 'pt';
+  const lang = langParam ?? normalizeLang(req.cookies.get('pz_lang')?.value) ?? pathDefault;
+
   const requestHeaders = new Headers(req.headers);
+  requestHeaders.set('x-pz-lang', lang);
+  requestHeaders.set('x-pz-html-lang', htmlLang(lang));
   requestHeaders.set('x-pz-fp', fp);
   requestHeaders.set('x-pz-agent-score', String(agentScore));
   requestHeaders.set('x-pz-agent', isAgent ? '1' : '0');
 
   const res = NextResponse.next({ request: { headers: requestHeaders } });
+
+  if (langParam) {
+    res.cookies.set({
+      name: 'pz_lang',
+      value: langParam,
+      sameSite: 'lax',
+      secure: secureCookie,
+      path: '/',
+      maxAge: 60 * 60 * 24 * 365
+    });
+  }
 
   if (!existing) {
     res.cookies.set({
@@ -76,6 +95,13 @@ export function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
+    '/',
+    '/piloto-pqc/:path*',
+    '/verify/:path*',
+    '/termos',
+    '/privacidade',
+    '/terms',
+    '/privacy',
     '/api/:path*',
     '/agent-playground.html',
     '/playground.html',

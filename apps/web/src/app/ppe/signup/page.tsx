@@ -69,7 +69,7 @@ export default function PpeSignupPage() {
           email: email.trim(),
           agentType: agentType.trim(),
           intendedUse: intendedUse.trim(),
-          acceptsTermsVersion: '2026-01-v1',
+          acceptsTermsVersion: '2026-12-28-draft',
           acceptsFixedPricing: true,
           billingMode: 'prepaid',
           currency
@@ -151,6 +151,12 @@ export default function PpeSignupPage() {
             </div>
 
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', paddingTop: 4 }}>
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, opacity: 0.85 }}>
+                Ao cadastrar, você aceita os <Link href="/termos">Termos de Uso</Link> e a{' '}
+                <Link href="/privacidade">Política de Privacidade</Link> (rascunho pendente de revisão jurídica).{' '}
+                By signing up you accept the <Link href="/terms?lang=en">Terms of Use</Link> and{' '}
+                <Link href="/privacy?lang=en">Privacy Policy</Link> (draft pending legal review).
+              </p>
               <button type="submit" className="pz-btn" disabled={busy}>
                 {busy ? 'Creating…' : 'Create API key'}
               </button>

@@ -4,3 +4,4 @@ export * from './pq-sphincs';
 export * from './hybrid';
 export * from './temporal';
 export * from './presets';
+export * from './proof-v2';

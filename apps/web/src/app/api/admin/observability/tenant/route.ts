@@ -57,8 +57,8 @@ export async function GET(req: Request) {
       .slice(0, 50)
       .map(([reason, count]) => ({ reason, count }));
 
-    const unitsPurchased = tenantProofs.reduce((acc, p) => acc + Math.max(0, Math.trunc(Number((p as any)?.totalUnits ?? 0))), 0);
-    const unitsConsumed = tenantProofs.reduce((acc, p) => acc + Math.max(0, Math.trunc(Number((p as any)?.usedUnits ?? 0))), 0);
+    const unitsPurchased = tenantProofs.reduce((acc, p) => acc + Math.max(0, Math.trunc(Number(p.totalUnits ?? 0))), 0);
+    const unitsConsumed = tenantProofs.reduce((acc, p) => acc + Math.max(0, Math.trunc(Number(p.usedUnits ?? 0))), 0);
 
     const paymentsCreated = intents.length;
     const paymentsPaid = intents.filter((i) => i.status === 'paid').length;

@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const updated = await updatePaymentProofAntifraud({ id: proofId, decision: decision as any, reason });
+  const updated = await updatePaymentProofAntifraud({ id: proofId, decision: decision as 'clear' | 'review' | 'blocked', reason });
   if (!updated) {
     return Response.json({ ok: false, reason: 'Payment proof not found' }, { status: 404, headers: jsonUtf8Headers() });
   }

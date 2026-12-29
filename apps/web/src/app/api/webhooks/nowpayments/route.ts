@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { isWebhookEventProcessed, markWebhookEventProcessed } from '../../../../lib/payment-webhook-events';
+import { parseJsonRecord, type JsonRecord } from '../../../../lib/json-record';
 import { findPaymentIntentByProviderPaymentId, updatePaymentIntentStatus, type NormalizedWebhookEvent } from '../../../../lib/payments';
 
 export const runtime = 'nodejs';
@@ -29,11 +30,10 @@ function jsonUtf8Headers(extra: Record<string, string> = {}): Record<string, str
   };
 }
 
-function canonicalNowPaymentsBody(body: any): string {
-  if (!body || typeof body !== 'object') return '';
+function canonicalNowPaymentsBody(body: JsonRecord): string {
   const keys = Object.keys(body).sort();
-  const sorted: Record<string, any> = {};
-  for (const k of keys) sorted[k] = (body as any)[k];
+  const sorted: JsonRecord = {};
+  for (const k of keys) sorted[k] = body[k];
   return JSON.stringify(sorted);
 }
 
@@ -43,15 +43,15 @@ function safeEqHex(aHex: string, bHex: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function paidAtFromBody(body: any): string | undefined {
+function paidAtFromBody(body: JsonRecord): string | undefined {
   const t = String(
-    body?.paid_at ||
-      body?.paidAt ||
-      body?.payment_date ||
-      body?.paymentDate ||
-      body?.actually_paid_at ||
-      body?.created_at ||
-      body?.createdAt ||
+    body.paid_at ||
+      body.paidAt ||
+      body.payment_date ||
+      body.paymentDate ||
+      body.actually_paid_at ||
+      body.created_at ||
+      body.createdAt ||
       ''
   ).trim();
   if (!t) return undefined;
@@ -67,13 +67,7 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, reason: 'Invalid JSON body' }, { status: 400, headers: jsonUtf8Headers() });
   }
 
-  const body = ((): any => {
-    try {
-      return JSON.parse(raw) as any;
-    } catch {
-      return null;
-    }
-  })();
+  const body = parseJsonRecord(raw);
   if (!body || typeof body !== 'object') {
     return Response.json({ ok: false, reason: 'Invalid JSON body' }, { status: 400, headers: jsonUtf8Headers() });
   }
@@ -100,7 +94,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const normalized = body as NormalizedWebhookEvent;
+  const normalized = body as unknown as NormalizedWebhookEvent;
   const providerPaymentId = String(
     normalized.providerPaymentId ||
       body.invoice_id ||
@@ -133,7 +127,7 @@ export async function POST(req: Request) {
           ? statusFromNow
           : 'pending';
 
-  const eventId = String(body?.id || body?.ipn_id || body?.event_id || (providerPaymentId ? `${providerPaymentId}:${paymentStatusRaw || status}` : '')).trim();
+  const eventId = String(body.id || body.ipn_id || body.event_id || (providerPaymentId ? `${providerPaymentId}:${paymentStatusRaw || status}` : '')).trim();
   if (eventId) {
     const seen = await isWebhookEventProcessed({ provider: 'nowpayments', eventId });
     if (seen) {

@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import { phoenixZeroTmpDir } from '../../../../lib/tmp-dir';
+import { checkEnvToken } from '../../../../lib/token-auth';
 
 export const runtime = 'nodejs';
 
@@ -18,10 +19,7 @@ function isProd(): boolean {
 }
 
 function requireAdminToken(req: Request): boolean {
-  const token = process.env.PHOENIX_ZERO_ADMIN_TOKEN;
-  if (!token) return true;
-  const got = req.headers.get('x-admin-token') || '';
-  return got === token;
+  return checkEnvToken(req, 'PHOENIX_ZERO_ADMIN_TOKEN', 'x-admin-token').ok;
 }
 
 async function readEvents(limit: number) {
@@ -80,7 +78,7 @@ export async function POST(req: Request) {
     return Response.json({ ok: false, reason: 'Unsupported action.' }, { status: 400 });
   }
 
-  const body = (await req.json().catch(() => null)) as any;
+  const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || typeof body !== 'object') {
     return Response.json({ ok: false, reason: 'Invalid JSON body.' }, { status: 400 });
   }
