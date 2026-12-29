@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 import { isWebhookEventProcessed, markWebhookEventProcessed } from '../../../../lib/payment-webhook-events';
+import { asRecord, parseJsonRecord, type JsonRecord } from '../../../../lib/json-record';
 import { updatePaymentIntentStatus, type NormalizedWebhookEvent } from '../../../../lib/payments';
 
 export const runtime = 'nodejs';
@@ -38,15 +39,15 @@ function verifyStripeSignature(params: { rawBody: string; signatureHeader: strin
   return v1s.some((sig) => safeEqHex(sig, expected));
 }
 
-function paidAtFromStripeEvent(body: any): string | undefined {
-  const created = body?.created;
+function paidAtFromStripeEvent(body: JsonRecord): string | undefined {
+  const created = body.created;
   if (typeof created === 'number' && Number.isFinite(created) && created > 0) {
     return new Date(created * 1000).toISOString();
   }
   return undefined;
 }
 
-function inferNormalizedFromStripeEvent(body: any): {
+function inferNormalizedFromStripeEvent(body: JsonRecord): {
   eventId: string;
   paymentId: string;
   providerPaymentId?: string;
@@ -54,15 +55,16 @@ function inferNormalizedFromStripeEvent(body: any): {
   paidAt?: string;
   shouldRevert: boolean;
 } | null {
-  const eventId = String(body?.id || '').trim();
+  const eventId = String(body.id || '').trim();
   if (!eventId) return null;
 
-  const type = String(body?.type || '').trim();
-  const obj = body?.data?.object || null;
-  const paymentId = String(obj?.metadata?.paymentId || obj?.metadata?.payment_id || '').trim();
+  const type = String(body.type || '').trim();
+  const obj = asRecord(asRecord(body.data).object);
+  const metadata = asRecord(obj.metadata);
+  const paymentId = String(metadata.paymentId || metadata.payment_id || '').trim();
   if (!paymentId) return null;
 
-  const providerPaymentId = String(obj?.id || '').trim() || undefined;
+  const providerPaymentId = String(obj.id || '').trim() || undefined;
 
   const paidTypes = new Set(['payment_intent.succeeded', 'checkout.session.completed', 'charge.succeeded']);
   const failedTypes = new Set([
@@ -101,18 +103,12 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = ((): any => {
-    try {
-      return JSON.parse(raw) as any;
-    } catch {
-      return null;
-    }
-  })();
+  const body = parseJsonRecord(raw);
   if (!body || typeof body !== 'object') {
     return Response.json({ ok: false, reason: 'Invalid JSON body' }, { status: 400, headers: jsonUtf8Headers() });
   }
 
-  const normalized = body as NormalizedWebhookEvent;
+  const normalized = body as unknown as NormalizedWebhookEvent;
   const isNormalized = Boolean(String(normalized?.paymentId || '').trim());
 
   let eventId = '';
@@ -127,8 +123,8 @@ export async function POST(req: Request) {
     providerPaymentId = String(normalized.providerPaymentId || '').trim() || undefined;
     const statusRaw = String(normalized.status || '').trim().toLowerCase();
     status = statusRaw === 'paid' ? 'paid' : statusRaw === 'failed' ? 'failed' : 'pending';
-    eventId = String((normalized as any).eventId || providerPaymentId || '').trim();
-    paidAt = String((normalized as any).paidAt || '').trim() || undefined;
+    eventId = String(body.eventId || providerPaymentId || '').trim();
+    paidAt = String(body.paidAt || '').trim() || undefined;
   } else {
     const inferred = inferNormalizedFromStripeEvent(body);
     if (!inferred) {
