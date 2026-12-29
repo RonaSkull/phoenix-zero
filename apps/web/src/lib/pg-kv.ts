@@ -1,5 +1,7 @@
 import { Pool, type PoolConfig } from 'pg';
 
+import { assertPersistenceConfig } from './env-guard';
+
 let pool: Pool | null = null;
 let ensured: Promise<void> | null = null;
 
@@ -28,7 +30,12 @@ function getPool(): Pool {
   };
 
   if (shouldUseSsl(url)) {
-    cfg.ssl = { rejectUnauthorized: false };
+    // Default keeps compatibility with hosted Postgres endpoints whose
+    // certificate chain Node cannot verify out of the box. Set
+    // PHOENIX_ZERO_PG_SSL_STRICT=1 to verify the server certificate and
+    // close the MITM gap (see docs/CRYPTO_INVENTORY.md).
+    const strict = String(process.env.PHOENIX_ZERO_PG_SSL_STRICT || '').trim() === '1';
+    cfg.ssl = { rejectUnauthorized: strict };
   }
 
   pool = new Pool(cfg);
@@ -51,6 +58,7 @@ async function ensureSchema(): Promise<void> {
 }
 
 export function postgresEnabled(): boolean {
+  assertPersistenceConfig();
   return Boolean(databaseUrl());
 }
 
