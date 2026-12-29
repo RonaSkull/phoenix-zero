@@ -1,5 +1,6 @@
 import { requireAdminToken } from '../../../../../lib/tenant-auth';
 import { ensurePendingSlashForProof } from '../../../../../lib/slashing/store';
+import type { SlashReason } from '../../../../../lib/slashing/types';
 
 export const runtime = 'nodejs';
 
@@ -12,7 +13,7 @@ function jsonUtf8Headers(extra: Record<string, string> = {}): Record<string, str
 
 type Body = {
   proofId?: string;
-  reason?: 'invalid_signature' | 'replay_attack' | 'antifraud_block' | 'sla_violation' | 'ledger_inconsistency';
+  reason?: SlashReason;
   penaltyCents?: number;
   idempotencyKey?: string;
   contestWindowMs?: number;
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
 
   const body = (await req.json().catch(() => null)) as Body | null;
   const proofId = String(body?.proofId || '').trim();
-  const reason = String(body?.reason || '').trim() as any;
+  const reason = String(body?.reason || '').trim() as SlashReason;
   const penaltyCents = body && typeof body.penaltyCents === 'number' && Number.isFinite(body.penaltyCents) ? body.penaltyCents : undefined;
   const idempotencyKey = String(body?.idempotencyKey || '').trim() || undefined;
   const contestWindowMs =
