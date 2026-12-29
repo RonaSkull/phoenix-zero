@@ -14,7 +14,20 @@ function isEmailLike(s: string): boolean {
   return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x);
 }
 
-export default function DemoRequestForm() {
+export default function DemoRequestForm({ lang = 'pt' }: { lang?: 'pt' | 'en' }) {
+  const t = lang === 'en' ? {
+    title: 'Request a technical demo', intro: 'Send your details and I will reply with a short technical call (30 min) to validate integration + public proofs.',
+    name: 'Name', namePh: 'Your name', email: 'Email', company: 'Company', companyPh: 'Company',
+    country: 'Country (optional)', volume: 'Monthly volume (optional)', message: 'Message (optional)',
+    messagePh: 'Current provider, blockchains, reconciliation pain, etc.',
+    sending: 'Sending…', send: 'Send', fill: 'Fill in name and company.', badEmail: 'Invalid email.', failed: 'Failed to send.', received: 'Received.'
+  } : {
+    title: 'Solicitar demo técnica', intro: 'Envie seus dados e eu retorno com uma call técnica curta (30 min) para validar integração + provas públicas.',
+    name: 'Nome', namePh: 'Seu nome', email: 'Email', company: 'Empresa', companyPh: 'Empresa',
+    country: 'País (opcional)', volume: 'Volume mensal (opcional)', message: 'Mensagem (opcional)',
+    messagePh: 'Provider atual, blockchains, dores de reconciliação, etc.',
+    sending: 'Enviando…', send: 'Enviar', fill: 'Preencha nome e empresa.', badEmail: 'Email inválido.', failed: 'Falha ao enviar.', received: 'Recebido.'
+  };
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [company, setCompany] = useState('');
@@ -39,11 +52,11 @@ export default function DemoRequestForm() {
     setErr(null);
 
     if (!n || !c) {
-      setErr('Preencha nome e empresa.');
+      setErr(t.fill);
       return;
     }
     if (!isEmailLike(e)) {
-      setErr('Email inválido.');
+      setErr(t.badEmail);
       return;
     }
 
@@ -69,7 +82,7 @@ export default function DemoRequestForm() {
         throw new Error(msg);
       }
 
-      setOk(`Recebido. requestId=${json.requestId}`);
+      setOk(`${t.received} requestId=${json.requestId}`);
       setName('');
       setEmail('');
       setCompany('');
@@ -78,7 +91,7 @@ export default function DemoRequestForm() {
       setMessage('');
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      setErr(msg || 'Falha ao enviar.');
+      setErr(msg || t.failed);
     } finally {
       setBusy(false);
     }
@@ -86,24 +99,24 @@ export default function DemoRequestForm() {
 
   return (
     <section style={{ marginTop: 16, padding: 16, border: '1px solid #ddd', borderRadius: 12 }}>
-      <h2 style={{ marginTop: 0 }}>Request a technical demo</h2>
+      <h2 style={{ marginTop: 0 }}>{t.title}</h2>
       <p style={{ marginTop: 8 }}>
-        Envie seus dados e eu retorno com uma call técnica curta (30 min) para validar integração + provas públicas.
+        {t.intro}
       </p>
 
       <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
         <label>
-          Nome
+          {t.name}
           <input
             style={{ display: 'block', width: '100%', marginTop: 6 }}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Seu nome"
+            placeholder={t.namePh}
           />
         </label>
 
         <label>
-          Email
+          {t.email}
           <input
             style={{ display: 'block', width: '100%', marginTop: 6 }}
             value={email}
@@ -113,18 +126,18 @@ export default function DemoRequestForm() {
         </label>
 
         <label>
-          Empresa
+          {t.company}
           <input
             style={{ display: 'block', width: '100%', marginTop: 6 }}
             value={company}
             onChange={(e) => setCompany(e.target.value)}
-            placeholder="Company"
+            placeholder={t.companyPh}
           />
         </label>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
           <label>
-            País (opcional)
+            {t.country}
             <input
               style={{ display: 'block', width: '100%', marginTop: 6 }}
               value={country}
@@ -134,7 +147,7 @@ export default function DemoRequestForm() {
           </label>
 
           <label>
-            Volume mensal (opcional)
+            {t.volume}
             <input
               style={{ display: 'block', width: '100%', marginTop: 6 }}
               value={monthlyVolume}
@@ -145,17 +158,17 @@ export default function DemoRequestForm() {
         </div>
 
         <label>
-          Mensagem (opcional)
+          {t.message}
           <textarea
             style={{ display: 'block', width: '100%', marginTop: 6, minHeight: 96 }}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Provider atual, blockchains, dores de reconciliação, etc."
+            placeholder={t.messagePh}
           />
         </label>
 
         <button onClick={submit} disabled={disabled} style={{ maxWidth: 240, padding: '10px 12px' }}>
-          {busy ? 'Enviando…' : 'Enviar'}
+          {busy ? t.sending : t.send}
         </button>
 
         {ok ? <div style={{ color: '#0a7a1f' }}>{ok}</div> : null}
