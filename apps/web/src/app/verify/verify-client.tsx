@@ -2,9 +2,53 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { LanguageToggle, SiteFooter } from '../_components/SiteChrome';
+
 type JsonValue = null | boolean | number | string | JsonValue[] | { [k: string]: JsonValue };
 
-export default function VerifyClient(props: { initialVideoUrl: string; initialProofUrl: string; initialPageUrl?: string }) {
+export default function VerifyClient(props: { initialVideoUrl: string; initialProofUrl: string; initialPageUrl?: string; lang?: 'pt' | 'en' }) {
+  const lang = props.lang ?? 'pt';
+  const t = lang === 'en' ? {
+    subtitle: 'Verification', back: 'Back', verifying: 'Verifying…', waiting: 'Waiting for verification…',
+    autoHint: 'If this link came from an extension, verification runs automatically.',
+    creator: 'Creator:', identity: 'Identity:', origin: 'Origin:', proofDate: 'Proof date:',
+    verifiedCreator: 'Verified creator', unregisteredCreator: 'Unregistered creator', mismatchCreator: 'Creator does not match', unknown: 'Unknown',
+    confirmed: 'Confirmed', notConfirmed: 'Not confirmed', openVideo: 'Open video', openProof: 'Open proof',
+    verify: 'Verify', copyLink: 'Copy link', generating: 'Generating link…', waLink: 'Generate WhatsApp link (preview)',
+    previewNote: 'Link with preview (zero action for the consumer in chat)',
+    copyHint: 'Tip: if the button does not copy automatically, select the link above and copy it.',
+    advanced: 'Advanced mode', advancedEdit: 'Advanced mode (edit links)', videoLink: 'Video link', proofLink: 'Proof link', shareLink: 'Shareable link',
+    techDetails: 'Technical details',
+    authentic: 'Authentic ✅', failed: 'Not verified / Failed',
+    hintOk: 'Valid signature and binding to the video confirmed.', hintFail: 'Could not confirm authenticity with the provided proof.',
+    hintVerified: 'Valid signature, binding to the video confirmed and creator verified.',
+    authNoCreator: 'Authentic (creator not provided)', authUnverifiedCreator: 'Authentic (creator not verified)',
+    hintNoCreator: 'Valid signature and binding to the video confirmed, but the creator was not provided in the proof.',
+    hintUnregistered: 'Valid signature and binding to the video confirmed, but the creator is not registered.',
+    suspect: 'Suspect (possible impersonator)', hintSuspect: 'The proof looks valid, but the creator does not match the registry.',
+    verifyFailed: (st: number) => `Verification failed (HTTP ${st}).`,
+    waLocalhost: 'WhatsApp cannot generate a preview for localhost/127.0.0.1 links. For the card, use a public/HTTPS URL (e.g. a tunnel) and set PHOENIX_ZERO_PUBLIC_BASE_URL.'
+  } : {
+    subtitle: 'Verificação', back: 'Voltar', verifying: 'Verificando…', waiting: 'Aguardando verificação…',
+    autoHint: 'Se este link veio de uma extensão, a verificação roda automaticamente.',
+    creator: 'Criador:', identity: 'Identidade:', origin: 'Origem:', proofDate: 'Data da prova:',
+    verifiedCreator: 'Criador verificado', unregisteredCreator: 'Criador não registrado', mismatchCreator: 'Criador não confere', unknown: 'Desconhecido',
+    confirmed: 'Confirmada', notConfirmed: 'Não confirmada', openVideo: 'Abrir vídeo', openProof: 'Abrir prova',
+    verify: 'Verificar', copyLink: 'Copiar link', generating: 'Gerando link…', waLink: 'Gerar link WhatsApp (preview)',
+    previewNote: 'Link com preview (zero ação para consumidor no chat)',
+    copyHint: 'Dica: se o botão não copiar automaticamente, selecione o link acima e copie.',
+    advanced: 'Modo avançado', advancedEdit: 'Modo avançado (editar links)', videoLink: 'Link do vídeo', proofLink: 'Link da prova', shareLink: 'Link compartilhável',
+    techDetails: 'Detalhes técnicos',
+    authentic: 'Autêntico ✅', failed: 'Não verificado / Falhou',
+    hintOk: 'Assinatura válida e vínculo com o vídeo confirmado.', hintFail: 'Não foi possível confirmar autenticidade com a prova fornecida.',
+    hintVerified: 'Assinatura válida, vínculo com o vídeo confirmado e criador verificado.',
+    authNoCreator: 'Autêntico (criador não informado)', authUnverifiedCreator: 'Autêntico (criador não verificado)',
+    hintNoCreator: 'Assinatura válida e vínculo com o vídeo confirmado, mas o criador não foi informado na prova.',
+    hintUnregistered: 'Assinatura válida e vínculo com o vídeo confirmado, mas o criador não está registrado.',
+    suspect: 'Suspeito (possível impostor)', hintSuspect: 'A prova parece válida, mas o criador não confere com o registro.',
+    verifyFailed: (st: number) => `Falha na verificação (HTTP ${st}).`,
+    waLocalhost: 'O WhatsApp não consegue gerar preview para links localhost/127.0.0.1. Para ver o card, use uma URL pública/HTTPS (ex: túnel) e configure PHOENIX_ZERO_PUBLIC_BASE_URL.'
+  };
   const [videoUrl, setVideoUrl] = useState(props.initialVideoUrl);
   const [proofUrl, setProofUrl] = useState(props.initialProofUrl);
   const [busy, setBusy] = useState(false);
@@ -27,8 +71,9 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
     const u = new URL('/verify', window.location.origin);
     if (videoUrl) u.searchParams.set('videoUrl', videoUrl);
     if (proofUrl) u.searchParams.set('proofUrl', proofUrl);
+    if (lang === 'en') u.searchParams.set('lang', 'en');
     setShareUrl(u.toString());
-  }, [videoUrl, proofUrl]);
+  }, [videoUrl, proofUrl, lang]);
 
   const onVerify = useCallback(async () => {
     setBusy(true);
@@ -49,7 +94,7 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
       setResult(json);
 
       if (!res.ok) {
-        throw new Error(`Falha na verificação (HTTP ${res.status}).`);
+        throw new Error(t.verifyFailed(res.status));
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
@@ -75,31 +120,31 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
 
     const ok = decision === 'verified' || decision === 'verified_unregistered_creator' || obj?.ok === true;
 
-    let title = ok ? 'Autêntico ✅' : 'Não verificado / Falhou';
+    let title = ok ? t.authentic : t.failed;
     let bg = ok ? '#065f46' : '#7f1d1d';
     let hint = ok
-      ? 'Assinatura válida e vínculo com o vídeo confirmado.'
-      : 'Não foi possível confirmar autenticidade com a prova fornecida.';
+      ? t.hintOk
+      : t.hintFail;
 
     if (decision === 'verified') {
-      title = 'Autêntico ✅';
+      title = t.authentic;
       bg = '#065f46';
-      hint = 'Assinatura válida, vínculo com o vídeo confirmado e criador verificado.';
+      hint = t.hintVerified;
     } else if (decision === 'verified_unregistered_creator') {
-      title = identityStatus === 'unknown' ? 'Autêntico (criador não informado)' : 'Autêntico (criador não verificado)';
+      title = identityStatus === 'unknown' ? t.authNoCreator : t.authUnverifiedCreator;
       bg = '#92400e';
       hint =
         identityStatus === 'unknown'
-          ? 'Assinatura válida e vínculo com o vídeo confirmado, mas o criador não foi informado na prova.'
-          : 'Assinatura válida e vínculo com o vídeo confirmado, mas o criador não está registrado.';
+          ? t.hintNoCreator
+          : t.hintUnregistered;
     } else if (decision === 'suspected_impersonation') {
-      title = 'Suspeito (possível impostor)';
+      title = t.suspect;
       bg = '#7f1d1d';
-      hint = 'A prova parece válida, mas o criador não confere com o registro.';
+      hint = t.hintSuspect;
     } else if (decision === 'not_verified') {
-      title = 'Não verificado / Falhou';
+      title = t.failed;
       bg = '#7f1d1d';
-      hint = 'Não foi possível confirmar autenticidade com a prova fornecida.';
+      hint = t.hintFail;
     }
 
     const creatorId =
@@ -119,7 +164,7 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
       attPresent,
       obj
     };
-  }, [result]);
+  }, [result, lang]);
 
   const consumerMode = useMemo(() => !!(props.initialVideoUrl && props.initialProofUrl), [props.initialProofUrl, props.initialVideoUrl]);
 
@@ -164,7 +209,7 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
         const host = new URL(url).hostname;
         if (host === 'localhost' || host === '127.0.0.1') {
           setZeroActionShareWarning(
-            'O WhatsApp não consegue gerar preview para links localhost/127.0.0.1. Para ver o card, use uma URL pública/HTTPS (ex: túnel) e configure PHOENIX_ZERO_PUBLIC_BASE_URL.'
+            t.waLocalhost
           );
         }
       } catch {
@@ -192,7 +237,7 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
             <div className="pz-kicker">Phoenix ZerØ</div>
             <div className="pz-rule" />
           </div>
-          <div className="pz-subtitle">Verificação</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}><div className="pz-subtitle">{t.subtitle}</div><LanguageToggle lang={lang} path="/verify" /></div>
         </div>
 
         <section
@@ -208,7 +253,7 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
             {props.initialPageUrl ? (
               <div>
                 <a className="pz-back" href={props.initialPageUrl}>
-                  Voltar
+                  {t.back}
                 </a>
               </div>
             ) : null}
@@ -222,43 +267,43 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
               }}
             >
               <div style={{ fontSize: 18, fontWeight: 700 }}>
-                {busy ? 'Verificando…' : result ? ui.title : 'Aguardando verificação…'}
+                {busy ? t.verifying : result ? ui.title : t.waiting}
               </div>
               <div style={{ marginTop: 6, opacity: 0.95 }}>
-                {error ? error : result ? ui.hint : 'Se este link veio de uma extensão, a verificação roda automaticamente.'}
+                {error ? error : result ? ui.hint : t.autoHint}
               </div>
             </div>
 
             {result ? (
               <div style={{ display: 'grid', gap: 6 }}>
-                {ui.creatorId ? <div><strong>Criador:</strong> {ui.creatorId}</div> : null}
+                {ui.creatorId ? <div><strong>{t.creator}</strong> {ui.creatorId}</div> : null}
                 {ui.identityStatus ? (
                   <div>
-                    <strong>Identidade:</strong>{' '}
+                    <strong>{t.identity}</strong>{' '}
                     {ui.identityStatus === 'match'
-                      ? 'Criador verificado'
+                      ? t.verifiedCreator
                       : ui.identityStatus === 'unregistered'
-                        ? 'Criador não registrado'
+                        ? t.unregisteredCreator
                         : ui.identityStatus === 'mismatch'
-                          ? 'Criador não confere'
-                          : 'Desconhecido'}
+                          ? t.mismatchCreator
+                          : t.unknown}
                   </div>
                 ) : null}
                 {ui.attPresent ? (
                   <div>
-                    <strong>Origem:</strong>{' '}
-                    {ui.attOk ? 'Confirmada' : 'Não confirmada'}
+                    <strong>{t.origin}</strong>{' '}
+                    {ui.attOk ? t.confirmed : t.notConfirmed}
                   </div>
                 ) : null}
-                {ui.createdAt ? <div><strong>Data da prova:</strong> {ui.createdAt}</div> : null}
+                {ui.createdAt ? <div><strong>{t.proofDate}</strong> {ui.createdAt}</div> : null}
                 <div style={{ display: 'grid', gap: 6 }}>
                   <div>
                     <a className="pz-link" href={videoUrl || undefined} target="_blank" rel="noreferrer">
-                      Abrir vídeo
+                      {t.openVideo}
                     </a>
                     <span>{' — '}</span>
                     <a className="pz-link" href={proofUrl || undefined} target="_blank" rel="noreferrer">
-                      Abrir prova
+                      {t.openProof}
                     </a>
                   </div>
                 </div>
@@ -267,10 +312,10 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
 
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button onClick={onVerify} disabled={disabled} className="pz-btn pz-btn-primary" style={{ maxWidth: 260 }}>
-                {busy ? 'Verificando…' : 'Verificar'}
+                {busy ? t.verifying : t.verify}
               </button>
               <button onClick={onCopy} disabled={!shareUrl} className="pz-btn" style={{ maxWidth: 260 }}>
-                Copiar link
+                {t.copyLink}
               </button>
               <button
                 onClick={onCreateZeroActionLink}
@@ -278,7 +323,7 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
                 className="pz-btn"
                 style={{ maxWidth: 260 }}
               >
-                {shareLinkBusy ? 'Gerando link…' : 'Gerar link WhatsApp (preview)'}
+                {shareLinkBusy ? t.generating : t.waLink}
               </button>
             </div>
 
@@ -286,7 +331,7 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
 
             {zeroActionShareUrl ? (
               <div style={{ marginTop: 10 }}>
-                <div style={{ fontSize: 12, color: '#6b7280' }}>Link com preview (zero ação para consumidor no chat)</div>
+                <div style={{ fontSize: 12, color: '#6b7280' }}>{t.previewNote}</div>
                 <input
                   className="pz-input"
                   style={{ display: 'block', marginTop: 6 }}
@@ -299,10 +344,10 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
             </div>
 
             <details open={!consumerMode}>
-              <summary style={{ cursor: 'pointer' }}>{consumerMode ? 'Modo avançado' : 'Modo avançado (editar links)'}</summary>
+              <summary style={{ cursor: 'pointer' }}>{consumerMode ? t.advanced : t.advancedEdit}</summary>
               <div style={{ marginTop: 12, display: 'grid', gap: 12 }}>
                 <label>
-                  Link do vídeo
+                  {t.videoLink}
                   <input
                     className="pz-input"
                     style={{ display: 'block', marginTop: 6 }}
@@ -312,7 +357,7 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
                   />
                 </label>
                 <label>
-                  Link da prova
+                  {t.proofLink}
                   <input
                     className="pz-input"
                     style={{ display: 'block', marginTop: 6 }}
@@ -322,7 +367,7 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
                   />
                 </label>
                 <label>
-                  Link compartilhável
+                  {t.shareLink}
                   <input
                     className="pz-input"
                     style={{ display: 'block', marginTop: 6 }}
@@ -331,19 +376,20 @@ export default function VerifyClient(props: { initialVideoUrl: string; initialPr
                     value={shareUrl}
                   />
                 </label>
-                {!canCopy ? <div style={{ fontSize: 12, color: '#6b7280' }}>Dica: se o botão não copiar automaticamente, selecione o link acima e copie.</div> : null}
+                {!canCopy ? <div style={{ fontSize: 12, color: '#6b7280' }}>{t.copyHint}</div> : null}
               </div>
             </details>
 
             {result ? (
               <details>
-                <summary style={{ cursor: 'pointer' }}>Detalhes técnicos</summary>
+                <summary style={{ cursor: 'pointer' }}>{t.techDetails}</summary>
                 <pre style={{ whiteSpace: 'pre-wrap', background: '#f6f6f6', padding: 12, borderRadius: 8, marginTop: 10 }}>
                   {JSON.stringify(result, null, 2)}
                 </pre>
               </details>
             ) : null}
           </div>
+          <SiteFooter lang={lang} />
         </section>
       </div>
     </main>
