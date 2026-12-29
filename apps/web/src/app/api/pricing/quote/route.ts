@@ -173,10 +173,21 @@ export async function POST(req: Request) {
     }
 
     const basePriceCentsRaw = pricingProfile.basePriceCentsByOp[operation];
-    const basePriceCents =
-      typeof basePriceCentsRaw === 'number' && Number.isFinite(basePriceCentsRaw)
-        ? Math.max(0, Math.trunc(basePriceCentsRaw))
-        : 0;
+    if (typeof basePriceCentsRaw !== 'number' || !Number.isFinite(basePriceCentsRaw)) {
+      // Fail closed: an operation with no price in the tenant profile must
+      // never quote 0 (free execution). Price it in the profile first.
+      httpStatus = 400;
+      return Response.json(
+        {
+          ok: false,
+          reasonCode: 'UNKNOWN_OPERATION',
+          reason: 'UNKNOWN_OPERATION',
+          details: { operation, pricedOperations: Object.keys(pricingProfile.basePriceCentsByOp || {}) }
+        },
+        { status: 400, headers: jsonUtf8Headers({ 'Cache-Control': 'no-store' }) }
+      );
+    }
+    const basePriceCents = Math.max(0, Math.trunc(basePriceCentsRaw));
 
     const quote = calculateFinalPrice({
       scope,
