@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { phoenixZeroTmpDir } from '../../../lib/tmp-dir';
+import { checkEnvToken } from '../../../lib/token-auth';
 
 export const runtime = 'nodejs';
 
@@ -23,10 +24,9 @@ function jsonUtf8Headers(extra: Record<string, string> = {}): Record<string, str
 }
 
 function requireAuditToken(req: Request): boolean {
-  const token = (process.env.PHOENIX_ZERO_TIME_ANCHOR_LOG_TOKEN || '').trim();
-  if (!token) return true;
-  const got = (req.headers.get('x-audit-token') || '').trim();
-  return got === token;
+  // Fail-closed: without PHOENIX_ZERO_TIME_ANCHOR_LOG_TOKEN configured this
+  // route answers 401 instead of serving the transparency log publicly.
+  return checkEnvToken(req, 'PHOENIX_ZERO_TIME_ANCHOR_LOG_TOKEN', 'x-audit-token').ok;
 }
 
 function transparencyLogPath(): string {
@@ -49,7 +49,7 @@ async function readLogTail(limit: number) {
       .filter(Boolean);
     return { totalLines: lines.length, entries };
   } catch {
-    return { totalLines: 0, entries: [] as any[] };
+    return { totalLines: 0, entries: [] as unknown[] };
   }
 }
 
@@ -63,16 +63,16 @@ async function findByAnchorId(anchorId: string) {
       if (!line) continue;
       try {
         const entry = JSON.parse(line);
-        if (entry && typeof entry === 'object' && (entry as any).anchorId === anchorId) {
+        if (entry && typeof entry === 'object' && (entry as Record<string, unknown>).anchorId === anchorId) {
           return { totalLines: lines.length, entry };
         }
       } catch {
       }
     }
 
-    return { totalLines: lines.length, entry: null as any };
+    return { totalLines: lines.length, entry: null as unknown };
   } catch {
-    return { totalLines: 0, entry: null as any };
+    return { totalLines: 0, entry: null as unknown };
   }
 }
 
@@ -103,7 +103,7 @@ export async function GET(req: Request) {
 
     const { totalLines, entries } = await readLogTail(limit);
 
-    const last = (entries[entries.length - 1] as any) ?? null;
+    const last = (entries[entries.length - 1] as Record<string, unknown> | undefined) ?? null;
     const lastHash = typeof last?.entryHash === 'string' ? last.entryHash : '';
 
     return Response.json(
