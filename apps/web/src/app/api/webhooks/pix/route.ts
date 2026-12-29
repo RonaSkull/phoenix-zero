@@ -1,4 +1,6 @@
 import { isWebhookEventProcessed, markWebhookEventProcessed } from '../../../../lib/payment-webhook-events';
+import { asRecord, type JsonRecord } from '../../../../lib/json-record';
+import { tokensMatch } from '../../../../lib/token-auth';
 import { findPaymentIntentByProviderPaymentId, updatePaymentIntentStatus, type NormalizedWebhookEvent } from '../../../../lib/payments';
 
 export const runtime = 'nodejs';
@@ -27,16 +29,18 @@ function jsonUtf8Headers(extra: Record<string, string> = {}): Record<string, str
   };
 }
 
-function paidAtFromBody(body: any): string | undefined {
+function paidAtFromBody(body: JsonRecord): string | undefined {
+  const payment = asRecord(body.payment);
+  const eventPayment = asRecord(asRecord(body.event).payment);
   const t = String(
-    body?.payment?.confirmedDate ||
-      body?.payment?.paymentDate ||
-      body?.payment?.clientPaymentDate ||
-      body?.payment?.dateCreated ||
-      body?.event?.payment?.confirmedDate ||
-      body?.event?.payment?.paymentDate ||
-      body?.event?.payment?.clientPaymentDate ||
-      body?.event?.payment?.dateCreated ||
+    payment.confirmedDate ||
+      payment.paymentDate ||
+      payment.clientPaymentDate ||
+      payment.dateCreated ||
+      eventPayment.confirmedDate ||
+      eventPayment.paymentDate ||
+      eventPayment.clientPaymentDate ||
+      eventPayment.dateCreated ||
       ''
   ).trim();
   return t || undefined;
@@ -50,7 +54,7 @@ export async function POST(req: Request) {
   const expectedToken = String(process.env.ASAAS_WEBHOOK_SECRET || '').trim();
   if (expectedToken) {
     const got = String(req.headers.get('asaas-access-token') || '').trim();
-    if (!got || got !== expectedToken) {
+    if (!got || !tokensMatch(got, expectedToken)) {
       console.warn('[WEBHOOK_ASAAS] unauthorized', { ip: getClientIp(req) });
       return Response.json({ ok: false, reason: 'Unauthorized' }, { status: 401, headers: jsonUtf8Headers() });
     }
@@ -61,15 +65,15 @@ export async function POST(req: Request) {
     );
   }
 
-  const body = (await req.json().catch(() => null)) as null | any;
+  const body = (await req.json().catch(() => null)) as JsonRecord | null;
   if (!body || typeof body !== 'object') {
     return Response.json({ ok: false, reason: 'Invalid JSON body' }, { status: 400, headers: jsonUtf8Headers() });
   }
 
-  const asaasPaymentId = String(body?.payment?.id || body?.event?.payment?.id || '').trim();
-  const asaasStatusRaw = String(body?.payment?.status || body?.event?.payment?.status || '').trim().toUpperCase();
+  const asaasPaymentId = String(asRecord(body.payment).id || asRecord(asRecord(body.event).payment).id || '').trim();
+  const asaasStatusRaw = String(asRecord(body.payment).status || asRecord(asRecord(body.event).payment).status || '').trim().toUpperCase();
 
-  const normalized = body as NormalizedWebhookEvent;
+  const normalized = body as unknown as NormalizedWebhookEvent;
   const providerPaymentId = String(normalized.providerPaymentId || asaasPaymentId || '').trim();
 
   const intent = providerPaymentId
@@ -96,10 +100,12 @@ export async function POST(req: Request) {
           : 'pending';
 
   const eventId = String(
-    body?.id ||
-      body?.eventId ||
-      body?.event?.id ||
-      (providerPaymentId ? `${providerPaymentId}:${String(body?.event || asaasStatusRaw || status)}` : '')
+    body.id ||
+      body.eventId ||
+      asRecord(body.event).id ||
+      (providerPaymentId
+        ? `${providerPaymentId}:${String(typeof body.event === 'string' ? body.event : asaasStatusRaw || status)}`
+        : '')
   ).trim();
 
   if (eventId) {
