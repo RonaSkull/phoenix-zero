@@ -109,8 +109,8 @@ export async function GET(req: Request) {
       if (!rec) continue;
       const day = dayFromTs(String(p.verifiedAt || p.createdAt || ''));
       if ((fromDay || toDay) && !inRange(day)) continue;
-      const totalUnits = Math.max(0, Math.trunc(Number((p as any)?.totalUnits ?? 0)));
-      const usedUnits = Math.max(0, Math.trunc(Number((p as any)?.usedUnits ?? 0)));
+      const totalUnits = Math.max(0, Math.trunc(Number(p.totalUnits ?? 0)));
+      const usedUnits = Math.max(0, Math.trunc(Number(p.usedUnits ?? 0)));
       rec.unitsPurchased += totalUnits;
       rec.unitsConsumed += usedUnits;
     }
