@@ -13,8 +13,17 @@ services:
         value: production
       - key: PHOENIX_ZERO_PUBLIC_BASE_URL
         value: https://phoenix-zero-web.onrender.com
+      # Funnel ON (decisao do dono 2026-12-28): /demo /pricing /ppe
+      # /piloto-pqc e webhook Pix acessiveis. Se houver override manual
+      # de SOVEREIGN_MODE no dashboard do Render, ele vence este arquivo:
+      # confirmar la apos o deploy.
       - key: SOVEREIGN_MODE
-        value: "true"
+        value: "false"
+      # Preco fixo do Piloto PQC (USD). Ajustavel no dashboard sem deploy.
+      - key: PHOENIX_ZERO_PILOT_PQC_PRICE_USD
+        value: "4900"
+      - key: PHOENIX_ZERO_OWNER_TELEGRAM_CHAT_ID
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: PGSSLMODE
@@ -22,6 +31,8 @@ services:
       - key: PHOENIX_ZERO_TMP_DIR
         value: /tmp/phoenix-zero/tmp
       - key: PHOENIX_ZERO_ADMIN_TOKEN
+        generateValue: true
+      - key: PHOENIX_ZERO_TIME_ANCHOR_LOG_TOKEN
         generateValue: true
       - key: PHOENIX_ZERO_PUBLIC_API_KEY
         sync: false
@@ -44,4 +55,29 @@ services:
       - key: TWILIO_AUTH_TOKEN
         sync: false
       - key: TWILIO_WHATSAPP_FROM
+        sync: false
+      # Signing keys: without these, stamp flows fall back to gitignored
+      # keys/*.json files that do not exist on Render. Set in dashboard.
+      - key: PHOENIX_ZERO_PRIVATE_KEY_B64URL
+        sync: false
+      - key: PHOENIX_ZERO_PQ_PRIVATE_KEY_B64URL
+        sync: false
+      - key: PHOENIX_ZERO_PQ_PUBLIC_KEY_B64URL
+        sync: false
+      - key: PHOENIX_ZERO_ISSUER_PRIVATE_KEY_B64URL
+        sync: false
+      - key: PHOENIX_ZERO_REGISTRY_PRIVATE_KEY_B64URL
+        sync: false
+      - key: PHOENIX_ZERO_TRUSTED_ISSUER_PUBLIC_KEY_B64URL
+        sync: false
+      - key: PHOENIX_ZERO_TRUSTED_REGISTRY_PUBLIC_KEY_B64URL
+        sync: false
+      # Required in production for verify-by-url (SSRF allowlist).
+      - key: PHOENIX_ZERO_VERIFY_URL_ALLOWLIST
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
         sync: false
